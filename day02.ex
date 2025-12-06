@@ -1,18 +1,34 @@
 defmodule GiftShop do
 
-  def invalid_id(n) do
+  def invalid_id(n, p2 \\ true) do
     s = Integer.to_string(n)
-    len = String.length(s)
-    mid = div(len, 2)
-    fst = String.byte_slice(s, 0, mid)
-    snd = String.byte_slice(s, mid, len)
+    len = byte_size(s)
 
-    if fst == snd do
+    candidates = if p2 do
+        for i <- 2..(len + 1), rem(len, i) == 0, do: i
+      else
+        [2]
+    end
+
+    any_equal_slices = Enum.any?(candidates,
+      fn chunk_count ->
+        chunk_len = div(len, chunk_count)
+        first_chunk = binary_part(s, 0, chunk_len)
+        chunk_range = 1..(chunk_count - 1)
+        equal_to_first_chunk =
+          fn chunk_size ->
+            binary_part(s, chunk_size * chunk_len, chunk_len) == first_chunk
+          end
+
+        Enum.all?(chunk_range, equal_to_first_chunk)
+      end
+    )
+
+    if any_equal_slices do
       n
     else
       0
     end
-
   end
 
 
@@ -33,7 +49,7 @@ defmodule GiftShop do
 
   def count_invalids_in_db() do
     ranges =
-      File.read!("day02test.txt")
+      File.read!("day02.txt")
         |> String.trim()
         |> String.split(",")
         |> Enum.map(fn range ->
